@@ -1,3 +1,3 @@
 :root{
---bg:#0a0b0b;--ink:#eeeae1;--muted:#b1b4ab;--accent:#d3bb88;--line:#323630;--panel:#111411;--paper:#e9e7df;--paper-ink:#202923;--paper-muted:#4e5a51;--green:#c2d2bb;--scrim:#0a0b0be6;--sans:"IBM Plex Sans Thai",system-ui,sans-serif;--serif:"Cormorant Garamond","Noto Serif Thai",serif;--ease:cubic-bezier(.16,1,.3,1);--pad:clamp(22px,4.5vw,72px);--measure:1180px
+--bg:#0a0b0b;--ink:#e4eaeb;--muted:#b1b4ab;--accent:#8bd0cc;--line:#323630;--panel:#0f1416;--paper:#e0e7e8;--paper-ink:#1e282b;--paper-muted:#4e5a51;--green:#bbd2d1;--scrim:#0a0b0be6;--sans:"IBM Plex Sans Thai",system-ui,sans-serif;--serif:"Cormorant Garamond","Noto Serif Thai",serif;--ease:cubic-bezier(.16,1,.3,1);--pad:clamp(22px,4.5vw,72px);--measure:1180px
 }

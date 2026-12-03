@@ -10,10 +10,17 @@ const root=document.documentElement,anchor=document.querySelector('.fx-anchor');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)'),fine=matchMedia('(hover:hover) and (pointer:fine)');
 let mobile=matchMedia('(max-width:760px)').matches,W=1,H=1,dpr=1,frame=0,raf=0,last=0,phase=0,enabled=root.dataset.motion!=='off'&&!reduce.matches;
 let mouse={x:.55,y:.45,tx:.55,ty:.45},bursts=[],stars=[],points=[],edges=[];
-const TAU=Math.PI*2,pink=[255,104,177],cyan=[110,239,237],violet=[166,120,255];
+const TAU=Math.PI*2,pink=[90,180,171],cyan=[205,222,225],violet=[112,146,156];
 function rgba(c,a){return `rgba(${c[0]},${c[1]},${c[2]},${a})`}
 function rand(seed){let n=seed;return()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296}}
-function build(){const r=rand(91371),n=mobile?190:390;stars=Array.from({length:mobile?110:220},()=>({x:r(),y:r(),r:.25+r()*.9,a:.12+r()*.45,p:r()*TAU,layer:.3+r()}));points=[];edges=[];for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,rr=Math.sqrt(1-y*y),a=i*2.39996323;points.push([Math.cos(a)*rr,y,Math.sin(a)*rr])}for(let i=0;i<n;i++){let near=[];for(let j=i+1;j<n;j++){const a=points[i],b=points[j],dist=(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;if(dist<.075)near.push([j,dist])}near.sort((a,b)=>a[1]-b[1]);for(const [j] of near.slice(0,3))edges.push([i,j])}}
+function build(){
+ stars=[];points=[];edges=[];
+ const n=4;
+ for(let y=0;y<n;y++)for(let z=0;z<n;z++)for(let x=0;x<n;x++){
+   const i=points.length;points.push([(x-1.5)*.62,(y-1.5)*.62,(z-1.5)*.62]);
+   if(x)edges.push([i-1,i]);if(z)edges.push([i-n,i]);if(y)edges.push([i-n*n,i]);
+ }
+}
 function resize(){mobile=matchMedia('(max-width:760px)').matches;W=canvas.clientWidth||innerWidth;H=canvas.clientHeight||innerHeight;dpr=Math.min(devicePixelRatio||1,mobile?1:1.4);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);build();if(!enabled)draw(0);else start()}
 function rot(p,ax,ay,az){let [x,y,z]=p,ca=Math.cos(ax),sa=Math.sin(ax),cb=Math.cos(ay),sb=Math.sin(ay),cc=Math.cos(az),sc=Math.sin(az);let yy=y*ca-z*sa,zz=y*sa+z*ca,xx=x*cb+zz*sb;z=-x*sb+zz*cb;x=xx*cc-yy*sc;y=xx*sc+yy*cc;return [x,y,z]}
 function project(p,cx,cy,size){const s=3.8/(3.8+p[2]);return [cx+p[0]*size*s,cy+p[1]*size*s,p[2],s]}
@@ -23,11 +30,9 @@ function core(t){if(!anchor)return;const r=anchor.getBoundingClientRect();if(r.b
 const ax=.2+(mouse.y-.5)*.3,ay=t*.12+(mouse.x-.5)*.28,az=.15;let ps=points.map(p=>project(rot([p[0]*.89,p[1]*.89,p[2]*.89],ax,ay,az),cx,cy,size));
 for(let band=0;band<3;band++){ctx.beginPath();for(const [i,j] of edges){const p=ps[i],q=ps[j],b=p[2]<-.25?2:p[2]>.25?0:1;if(b!==band)continue;ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1])}ctx.lineWidth=band===2?.65:.4;ctx.strokeStyle=rgba(band===2?pink:violet,[.09,.18,.4][band]);ctx.stroke()}
 const order=ps.map((p,i)=>[p,i]).sort((a,b)=>b[0][2]-a[0][2]);for(const [p,i] of order){const front=(1.2-p[2])/2.3,a=.18+front*.7,c=i%7===0?cyan:i%3===0?pink:violet;ctx.fillStyle=rgba(c,a);ctx.beginPath();ctx.arc(p[0],p[1],(.65+front*.75)*(mobile?.85:1),0,TAU);ctx.fill()}
-ring(cx,cy,size,-.35+t*.06,1.16,1.5,pink,-.2,t);ring(cx,cy,size,.6+t*.05,.5,1.25,cyan,1.15,t);ring(cx,cy,size,1.2-t*.04,1.0,1.8,violet,.25,t);
-// Inner luminous nucleus; slow continuous variation rather than flashing.
-halo(cx,cy,size*.62,pink,.09);halo(cx,cy,size*.32,cyan,.09);halo(cx,cy,size*.08,[255,225,246],.24);
-ctx.strokeStyle=rgba(pink,.12);ctx.lineWidth=.6;ctx.beginPath();ctx.arc(cx,cy,size*2.03,0,TAU);ctx.stroke();ctx.setLineDash([1,10]);ctx.strokeStyle=rgba(cyan,.16);ctx.beginPath();ctx.arc(cx,cy,size*2.13,-t*.025,TAU-t*.025);ctx.stroke();ctx.setLineDash([]);ctx.restore()}
-function draw(t){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#06060e';ctx.fillRect(0,0,W,H);halo(W*.82,H*.24,Math.max(W,H)*.65,violet,.055);halo(W*.15,H*.8,Math.max(W,H)*.6,pink,.038);const sy=scrollY;for(const s of stars){const x=s.x*W+(mouse.x-.5)*8*s.layer,y=((s.y*H-sy*.025*s.layer)%(H+10)+H+10)%(H+10),a=s.a*(.85+.15*Math.sin(t*.25+s.p));ctx.fillStyle=`rgba(215,201,247,${a})`;ctx.beginPath();ctx.arc(x,y,s.r,0,TAU);ctx.fill();if(s.r>.95&&!mobile){ctx.strokeStyle=`rgba(215,201,247,${a*.25})`;ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(x-4,y);ctx.lineTo(x+4,y);ctx.moveTo(x,y-4);ctx.lineTo(x,y+4);ctx.stroke()}}core(t);bursts=bursts.filter(b=>t-b.start<.8);for(const b of bursts){const a=(t-b.start)/.8;ctx.strokeStyle=rgba(pink,(1-a)*.24);ctx.lineWidth=.6;ctx.beginPath();ctx.arc(b.x,b.y,8+a*65,0,TAU);ctx.stroke()}canvas.dataset.fxFrame=String(++frame)}
+// A rotating lattice represents connected systems; decorative, not project evidence.
+ctx.restore()}
+function draw(t){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0b1114';ctx.fillRect(0,0,W,H);halo(W*.82,H*.24,Math.max(W,H)*.65,violet,.055);halo(W*.15,H*.8,Math.max(W,H)*.6,pink,.038);const sy=scrollY;for(const s of stars){const x=s.x*W+(mouse.x-.5)*8*s.layer,y=((s.y*H-sy*.025*s.layer)%(H+10)+H+10)%(H+10),a=s.a*(.85+.15*Math.sin(t*.25+s.p));ctx.fillStyle=`rgba(215,201,247,${a})`;ctx.beginPath();ctx.arc(x,y,s.r,0,TAU);ctx.fill();if(s.r>.95&&!mobile){ctx.strokeStyle=`rgba(215,201,247,${a*.25})`;ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(x-4,y);ctx.lineTo(x+4,y);ctx.moveTo(x,y-4);ctx.lineTo(x,y+4);ctx.stroke()}}core(t);bursts=bursts.filter(b=>t-b.start<.8);for(const b of bursts){const a=(t-b.start)/.8;ctx.strokeStyle=rgba(pink,(1-a)*.24);ctx.lineWidth=.6;ctx.beginPath();ctx.arc(b.x,b.y,8+a*65,0,TAU);ctx.stroke()}canvas.dataset.fxFrame=String(++frame)}
 function tick(now){raf=0;if(!enabled||document.hidden)return;const min=1000/(mobile?24:30);if(now-last>=min){const dt=last?Math.min((now-last)/1000,.08):0;phase+=dt;last=now;mouse.x+=(mouse.tx-mouse.x)*.055;mouse.y+=(mouse.ty-mouse.y)*.055;draw(phase)}raf=requestAnimationFrame(tick)}
 function start(){if(enabled&&!document.hidden&&!raf){last=0;raf=requestAnimationFrame(tick)}}
 function motion(on){enabled=Boolean(on)&&!reduce.matches;if(!enabled){cancelAnimationFrame(raf);raf=0;bursts=[];draw(0)}else start()}
